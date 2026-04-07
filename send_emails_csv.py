@@ -88,6 +88,29 @@ def send_via_gmail_ssl(
         smtp.send_message(msg)
 
 
+def is_sendable_row(row: dict[str, str], do_not_email: set[str]) -> bool:
+    status = (row.get("status") or "").strip()
+    if status == "Sent":
+        return False
+
+    category = (row.get("category") or "").strip()
+    company = (row.get("company_name") or "").strip()
+    to_addr = (row.get("email") or "").strip()
+
+    if not company:
+        return False
+    if company.strip().lower() == "tonbo imaging":
+        return False
+    if not to_addr or "@" not in to_addr:
+        return False
+    if to_addr.strip().lower() in do_not_email:
+        return False
+    if TEMPLATE_BY_SHEET.get(category) is None:
+        return False
+
+    return True
+
+
 def main() -> None:
     gmail_user = os.environ.get("GMAIL_ADDRESS")
     gmail_pw = os.environ.get("GMAIL_APP_PASSWORD")
@@ -133,6 +156,11 @@ def main() -> None:
     missing = sorted(required - set(fieldnames))
     if missing:
         raise SystemExit(f"companies.csv missing columns: {missing}")
+
+    remaining_sendable = sum(1 for r in rows if is_sendable_row(r, do_not_email))
+    if remaining_sendable == 0:
+        _log("No remaining sendable rows. All emails appear to be completed; exiting.")
+        return
 
     sent_count = 0
     prior_send = False
