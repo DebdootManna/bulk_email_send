@@ -25,6 +25,10 @@ ROOT = Path(__file__).resolve().parent
 WORKBOOK_PATH = ROOT / "company" / "list.xlsx"
 RESUME_PATH = ROOT / "debdootmanna_resume.pdf"
 
+DEFAULT_DELAY_MIN_S = 180
+DEFAULT_DELAY_MAX_S = 420
+DEFAULT_SMTP_TIMEOUT_S = 60
+
 
 def _log(msg: str) -> None:
     ts = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -179,6 +183,30 @@ def send_one_email(
     )
     smtp.send_message(msg)
 
+ 
+def _get_int_env(name: str, default: int) -> int:
+    raw = os.environ.get(name)
+    if raw is None or str(raw).strip() == "":
+        return default
+    try:
+        return int(str(raw).strip())
+    except ValueError:
+        _log(f"Invalid {name}={raw!r}; using default {default}")
+        return default
+
+
+def sleep_with_heartbeat(total_s: int, beat_s: int = 30) -> None:
+    remaining = max(0, int(total_s))
+    if remaining == 0:
+        return
+    _log(f"Waiting {remaining}s before next send...")
+    while remaining > 0:
+        chunk = min(beat_s, remaining)
+        time.sleep(chunk)
+        remaining -= chunk
+        if remaining > 0:
+            _log(f"...{remaining}s remaining")
+
 
 def main() -> None:
     gmail_user = os.environ.get("GMAIL_ADDRESS")
@@ -196,9 +224,22 @@ def main() -> None:
     wb = load_workbook(WORKBOOK_PATH)
     ctx = ssl.create_default_context()
 
+    delay_min_s = _get_int_env("EMAIL_DELAY_MIN", DEFAULT_DELAY_MIN_S)
+    delay_max_s = _get_int_env("EMAIL_DELAY_MAX", DEFAULT_DELAY_MAX_S)
+    if delay_min_s < 0:
+        delay_min_s = 0
+    if delay_max_s < delay_min_s:
+        delay_max_s = delay_min_s
+
+    smtp_timeout_s = _get_int_env("SMTP_TIMEOUT", DEFAULT_SMTP_TIMEOUT_S)
+    if smtp_timeout_s <= 0:
+        smtp_timeout_s = DEFAULT_SMTP_TIMEOUT_S
+
     prior_send_attempt = False
 
-    with smtplib.SMTP_SSL("smtp.gmail.com", 465, context=ctx) as smtp:
+    with smtplib.SMTP_SSL(
+        "smtp.gmail.com", 465, context=ctx, timeout=smtp_timeout_s
+    ) as smtp:
         smtp.login(gmail_user, gmail_pw)
 
         for sheet_name in wb.sheetnames:
@@ -237,9 +278,8 @@ def main() -> None:
                 subject, body = tmpl(company)
 
                 if prior_send_attempt:
-                    delay = random.randint(180, 420)
-                    _log(f"Waiting {delay}s before next send...")
-                    time.sleep(delay)
+                    delay = random.randint(delay_min_s, delay_max_s)
+                    sleep_with_heartbeat(delay)
 
                 try:
                     send_one_email(
