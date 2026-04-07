@@ -161,6 +161,60 @@ def company_cell_value(ws, row: int, company_col: int) -> str:
     return str(v).strip()
 
 
+def is_probably_header_like_row(ws, row: int) -> bool:
+    """Detect repeated header blocks inside a sheet (common in pasted tables)."""
+    cells: list[str] = []
+    for c in range(1, min(8, (ws.max_column or 0)) + 1):
+        v = ws.cell(row, c).value
+        if v is None:
+            continue
+        s = str(v).strip().lower()
+        if s:
+            cells.append(s)
+    if not cells:
+        return False
+    blob = " ".join(cells)
+    header_tokens = (
+        "company",
+        "startup",
+        "website",
+        "public email",
+        "contact email",
+        "email",
+        "focus",
+        "focus area",
+        "email/contact",
+    )
+    hits = sum(1 for t in header_tokens if t in blob)
+    # Strong signs of a header row embedded mid-sheet.
+    if hits >= 2:
+        return True
+    if blob in {"company name", "startup name", "startup", "company"}:
+        return True
+    if blob.startswith("format:") or "not listed" in blob:
+        return True
+    return False
+
+
+def send_one_email_via_gmail(
+    *,
+    sender: str,
+    app_password: str,
+    to_addr: str,
+    subject: str,
+    body: str,
+    resume_path: Path,
+    ssl_context: ssl.SSLContext,
+    timeout_s: int,
+) -> None:
+    """Open a fresh SMTP connection per message to avoid stale connections after long sleeps."""
+    with smtplib.SMTP_SSL(
+        "smtp.gmail.com", 465, context=ssl_context, timeout=timeout_s
+    ) as smtp:
+        smtp.login(sender, app_password)
+        send_one_email(smtp, sender, to_addr, subject, body, resume_path)
+
+
 def send_one_email(
     smtp: smtplib.SMTP_SSL,
     sender: str,
@@ -237,66 +291,69 @@ def main() -> None:
 
     prior_send_attempt = False
 
-    with smtplib.SMTP_SSL(
-        "smtp.gmail.com", 465, context=ctx, timeout=smtp_timeout_s
-    ) as smtp:
-        smtp.login(gmail_user, gmail_pw)
+    for sheet_name in wb.sheetnames:
+        tmpl = TEMPLATE_BY_SHEET.get(sheet_name)
+        if tmpl is None:
+            _log(f"SKIP sheet {sheet_name!r}: no template registered")
+            continue
 
-        for sheet_name in wb.sheetnames:
-            tmpl = TEMPLATE_BY_SHEET.get(sheet_name)
-            if tmpl is None:
-                _log(f"SKIP sheet {sheet_name!r}: no template registered")
+        ws = wb[sheet_name]
+        header_row = detect_header_row(ws)
+        company_col = find_company_column(ws, header_row)
+        email_col = find_dedicated_email_column(ws, header_row)
+        combined_col = find_combined_contact_column(ws, header_row)
+        status_col = ensure_status_column(ws, header_row)
+
+        max_row = ws.max_row or 0
+        for row in range(header_row + 1, max_row + 1):
+            if is_probably_header_like_row(ws, row):
+                _log(f"SKIP sheet={sheet_name} row={row}: looks like a repeated header block")
                 continue
 
-            ws = wb[sheet_name]
-            header_row = detect_header_row(ws)
-            company_col = find_company_column(ws, header_row)
-            email_col = find_dedicated_email_column(ws, header_row)
-            combined_col = find_combined_contact_column(ws, header_row)
-            status_col = ensure_status_column(ws, header_row)
+            status_cell = ws.cell(row, status_col).value
+            status_str = str(status_cell).strip() if status_cell is not None else ""
+            if status_str == "Sent":
+                continue
 
-            max_row = ws.max_row or 0
-            for row in range(header_row + 1, max_row + 1):
-                status_cell = ws.cell(row, status_col).value
-                status_str = (
-                    str(status_cell).strip() if status_cell is not None else ""
+            company = company_cell_value(ws, row, company_col)
+            if not company:
+                continue
+
+            to_addr = row_contact_email(ws, row, email_col, combined_col)
+            if not to_addr:
+                _log(
+                    f"SKIP sheet={sheet_name} row={row} company={company!r}: no email found"
                 )
-                if status_str == "Sent":
-                    continue
+                continue
 
-                company = company_cell_value(ws, row, company_col)
-                if not company:
-                    continue
+            subject, body = tmpl(company)
 
-                to_addr = row_contact_email(ws, row, email_col, combined_col)
-                if not to_addr:
-                    _log(
-                        f"SKIP sheet={sheet_name} row={row} company={company!r}: no email found"
-                    )
-                    continue
+            if prior_send_attempt:
+                delay = random.randint(delay_min_s, delay_max_s)
+                sleep_with_heartbeat(delay)
 
-                subject, body = tmpl(company)
+            try:
+                send_one_email_via_gmail(
+                    sender=gmail_user,
+                    app_password=gmail_pw,
+                    to_addr=to_addr,
+                    subject=subject,
+                    body=body,
+                    resume_path=RESUME_PATH,
+                    ssl_context=ctx,
+                    timeout_s=smtp_timeout_s,
+                )
+                ws.cell(row, status_col, value="Sent")
+                wb.save(WORKBOOK_PATH)
+                _log(f"SENT sheet={sheet_name} company={company!r} to={to_addr!r}")
+            except Exception as e:
+                ws.cell(row, status_col, value="Failed")
+                wb.save(WORKBOOK_PATH)
+                _log(
+                    f"FAILED sheet={sheet_name} company={company!r} to={to_addr!r} error={e!r}"
+                )
 
-                if prior_send_attempt:
-                    delay = random.randint(delay_min_s, delay_max_s)
-                    sleep_with_heartbeat(delay)
-
-                try:
-                    send_one_email(
-                        smtp, gmail_user, to_addr, subject, body, RESUME_PATH
-                    )
-                    ws.cell(row, status_col, value="Sent")
-                    wb.save(WORKBOOK_PATH)
-                    _log(
-                        f"SENT sheet={sheet_name} company={company!r} to={to_addr!r}"
-                    )
-                except Exception as e:
-                    ws.cell(row, status_col, value="Failed")
-                    wb.save(WORKBOOK_PATH)
-                    _log(
-                        f"FAILED sheet={sheet_name} company={company!r} to={to_addr!r} error={e!r}"
-                    )
-                prior_send_attempt = True
+            prior_send_attempt = True
 
     _log("Done processing all sheets.")
 

@@ -36,6 +36,15 @@ Python tooling to send personalized internship or job-application emails to comp
 
 The script waits a random **3–7 minutes** between successive sends (after the first) to reduce rate-limit risk. It saves `company/list.xlsx` immediately after each attempted send so progress is not lost.
 
+### Avoiding long “stuck” runs on GitHub Actions
+
+Gmail can drop idle SMTP connections (especially after the 3–7 minute delay). The script therefore opens a **fresh SMTP connection per email** and uses a send timeout.
+
+You can also override delays/timeouts via env vars (useful for testing):
+
+- `EMAIL_DELAY_MIN` / `EMAIL_DELAY_MAX` (seconds; default 180–420)
+- `SMTP_TIMEOUT` (seconds; default 60)
+
 ### Rows without an email
 
 Some rows may only list a website or contact page. Those are skipped and logged; their **Status** stays blank so you can fix the sheet later. The EDUCATION sheet in the bundled workbook has no email column—add a contact/email column if you want those rows automated.
