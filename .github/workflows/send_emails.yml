@@ -24,17 +24,25 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Run send_emails.py
+      - name: Normalize Excel to CSV
+        run: python normalize_company_list.py
+
+      - name: Run send_emails_csv.py
         env:
           GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
-        run: python send_emails.py
+          # Fast + bounded run: keep today's run under ~30 minutes
+          EMAIL_DELAY_MIN: "5"
+          EMAIL_DELAY_MAX: "15"
+          MAX_EMAILS_PER_RUN: "40"
+          SMTP_TIMEOUT: "60"
+        run: python send_emails_csv.py
 
       - name: Commit and push updated workbook
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add company/list.xlsx
+          git add company/list.xlsx company/companies.csv company/sheets/*.csv
           if git diff --staged --quiet; then
             echo "No workbook changes to commit."
           else

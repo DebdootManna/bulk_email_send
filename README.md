@@ -5,6 +5,8 @@ Python tooling to send personalized internship or job-application emails to comp
 ## Project layout
 
 - `send_emails.py` — reads `company/list.xlsx`, sends via Gmail SMTP (SSL, port 465), updates `Status` after each row.
+- `normalize_company_list.py` — exports `company/list.xlsx` into **lossless CSVs** and creates `company/companies.csv` with consistent columns.
+- `send_emails_csv.py` — sends from `company/companies.csv` and updates `status` so GitHub Actions can batch daily sends.
 - `templates.py` — one template function per industry sheet (DEFENCE, BIOTECH, SPACE, …).
 - `company/list.xlsx` — company rows; a **Status** column is added automatically if missing (blank = not sent yet, `Sent` = delivered, `Failed` = SMTP/send error).
 - `debdootmanna_resume.pdf` — PDF attached to every message.
@@ -31,7 +33,8 @@ Python tooling to send personalized internship or job-application emails to comp
 4. Run:
 
    ```bash
-   python send_emails.py
+   python normalize_company_list.py
+   python send_emails_csv.py
    ```
 
 The script waits a random **3–7 minutes** between successive sends (after the first) to reduce rate-limit risk. It saves `company/list.xlsx` immediately after each attempted send so progress is not lost.
@@ -44,6 +47,14 @@ You can also override delays/timeouts via env vars (useful for testing):
 
 - `EMAIL_DELAY_MIN` / `EMAIL_DELAY_MAX` (seconds; default 180–420)
 - `SMTP_TIMEOUT` (seconds; default 60)
+- `MAX_EMAILS_PER_RUN` (default 40). This makes GitHub Actions send the next batch tomorrow.
+
+### CSV exports (no data loss)
+
+`normalize_company_list.py` writes:
+
+- `company/sheets/<SHEET>.csv`: per-sheet CSV export of all rows/columns (lossless)
+- `company/companies.csv`: combined normalized list with common columns (`company_name`, `email`, `website`, `phone`, `status`) plus `raw_values_json` so every original cell value is preserved even when a sheet has unusual formatting.
 
 ### Rows without an email
 
