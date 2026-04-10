@@ -88,9 +88,28 @@ def send_via_gmail_ssl(
         smtp.send_message(msg)
 
 
+def is_permanent_email_failure(exc: Exception) -> bool:
+    text = str(exc).lower()
+    permanent_markers = (
+        "user unknown",
+        "mailbox unavailable",
+        "no such user",
+        "recipient address rejected",
+        "550",
+        "551",
+        "552",
+        "553",
+        "554",
+        "5.1.1",
+        "5.1.0",
+    )
+    return any(m in text for m in permanent_markers)
+
+
 def is_sendable_row(row: dict[str, str], do_not_email: set[str]) -> bool:
     status = (row.get("status") or "").strip()
-    if status == "Sent":
+    # Only blank status rows are considered sendable.
+    if status != "":
         return False
 
     category = (row.get("category") or "").strip()
@@ -164,10 +183,26 @@ def main() -> None:
 
     sent_count = 0
     prior_send = False
+    seen_targets: set[str] = set()
+    for existing in rows:
+        e = (existing.get("email") or "").strip().lower()
+        c = (existing.get("company_name") or "").strip().lower()
+        s = (existing.get("status") or "").strip()
+        if s == "Sent":
+            if e and e != "n/a":
+                seen_targets.add(f"email:{e}")
+            if c:
+                seen_targets.add(f"company:{c}")
+
+    def persist_rows() -> None:
+        with CSV_PATH.open("w", newline="", encoding="utf-8") as wf:
+            writer = csv.DictWriter(wf, fieldnames=fieldnames)
+            writer.writeheader()
+            writer.writerows(rows)
 
     for row in rows:
         status = (row.get("status") or "").strip()
-        if status == "Sent":
+        if status != "":
             continue
 
         category = (row.get("category") or "").strip()
@@ -176,7 +211,9 @@ def main() -> None:
 
         if not company:
             continue
-        if not to_addr or "@" not in to_addr:
+        if not to_addr or to_addr.lower() == "n/a" or "@" not in to_addr:
+            row["status"] = "N/A"
+            persist_rows()
             _log(f"SKIP category={category} company={company!r}: no email")
             continue
 
@@ -193,7 +230,19 @@ def main() -> None:
         # Hard safety: don't ever re-send Tonbo Imaging even if status is wrong.
         if company.strip().lower() == "tonbo imaging":
             row["status"] = "Sent"
+            persist_rows()
             _log("SKIP company='Tonbo Imaging': already sent previously; marking Sent")
+            continue
+
+        if (
+            f"email:{to_addr.strip().lower()}" in seen_targets
+            or f"company:{company.strip().lower()}" in seen_targets
+        ):
+            row["status"] = "Sent"
+            persist_rows()
+            _log(
+                f"SKIP category={category} company={company!r}: duplicate target already sent"
+            )
             continue
 
         if sent_count >= max_per_run:
@@ -220,16 +269,16 @@ def main() -> None:
                 f"SENT category={category} company={company!r} to={to_addr!r} ({sent_count}/{max_per_run})"
             )
         except Exception as e:
-            row["status"] = "Failed"
+            row["status"] = "Invalid" if is_permanent_email_failure(e) else "Failed"
             _log(f"FAILED category={category} company={company!r} to={to_addr!r} error={e!r}")
 
         prior_send = True
+        if row["status"] == "Sent":
+            seen_targets.add(f"email:{to_addr.strip().lower()}")
+            seen_targets.add(f"company:{company.strip().lower()}")
 
         # Persist after every attempt (crash-safe).
-        with CSV_PATH.open("w", newline="", encoding="utf-8") as wf:
-            writer = csv.DictWriter(wf, fieldnames=fieldnames)
-            writer.writeheader()
-            writer.writerows(rows)
+        persist_rows()
 
     _log("Done.")
 

@@ -167,6 +167,20 @@ def main() -> None:
         "raw_values_json",
     ]
 
+    # Preserve status from previous normalized CSV so re-normalization does not reset progress.
+    previous_status_by_key: dict[tuple[str, str, str, str], str] = {}
+    if combined_path.exists():
+        with combined_path.open("r", newline="", encoding="utf-8") as pf:
+            prev_reader = csv.DictReader(pf)
+            for prow in prev_reader:
+                key = (
+                    _norm(prow.get("source_sheet", "")),
+                    _norm(prow.get("source_row", "")),
+                    _norm(prow.get("company_name", "")).lower(),
+                    _norm(prow.get("email", "")).lower(),
+                )
+                previous_status_by_key[key] = _norm(prow.get("status", ""))
+
     combined_rows: list[dict[str, str]] = []
 
     for sheet in wb.sheetnames:
@@ -200,6 +214,21 @@ def main() -> None:
 
                 if not company:
                     continue
+
+                if not email:
+                    email = "N/A"
+                if not website:
+                    website = "N/A"
+                if not phone:
+                    phone = "N/A"
+                if not status:
+                    status = "N/A" if email == "N/A" else ""
+
+                key = (sheet, str(r), company.strip().lower(), email.strip().lower())
+                prev_status = previous_status_by_key.get(key, "")
+                # Keep durable terminal statuses from previous runs.
+                if prev_status in {"Sent", "Failed", "Invalid", "N/A"}:
+                    status = prev_status
 
                 combined_rows.append(
                     {
