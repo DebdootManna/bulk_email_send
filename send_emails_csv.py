@@ -23,6 +23,7 @@ DEFAULT_DELAY_MIN_S = 5
 DEFAULT_DELAY_MAX_S = 15
 DEFAULT_SMTP_TIMEOUT_S = 60
 DEFAULT_MAX_EMAILS_PER_RUN = 40
+TERMINAL_STATUSES = {"Sent", "Bounced", "N/A", "Invalid", "Failed"}
 
 
 def _log(msg: str) -> None:
@@ -108,8 +109,9 @@ def is_permanent_email_failure(exc: Exception) -> bool:
 
 def is_sendable_row(row: dict[str, str], do_not_email: set[str]) -> bool:
     status = (row.get("status") or "").strip()
-    # Only blank status rows are considered sendable.
-    if status != "":
+    # CSV supports terminal statuses: Sent/Bounced/N/A/Invalid/Failed.
+    # Only truly blank status rows are considered sendable.
+    if status in TERMINAL_STATUSES or status != "":
         return False
 
     category = (row.get("category") or "").strip()
@@ -202,7 +204,7 @@ def main() -> None:
 
     for row in rows:
         status = (row.get("status") or "").strip()
-        if status != "":
+        if status in TERMINAL_STATUSES or status != "":
             continue
 
         category = (row.get("category") or "").strip()
@@ -219,6 +221,7 @@ def main() -> None:
 
         if to_addr.strip().lower() in do_not_email:
             row["status"] = "Sent"
+            persist_rows()
             _log(f"SKIP category={category} company={company!r}: blocked by DO_NOT_EMAIL")
             continue
 
