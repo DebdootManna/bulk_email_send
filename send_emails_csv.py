@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import csv
+import json
 import os
 import random
 import smtplib
@@ -17,7 +18,28 @@ from templates import TEMPLATE_BY_SHEET
 
 ROOT = Path(__file__).resolve().parent
 CSV_PATH = ROOT / "company" / "companies.csv"
+HISTORY_PATH = ROOT / "company" / "sent_history.json"
 RESUME_PATH = ROOT / "debdootmanna_resume.pdf"
+
+
+def load_history() -> set[str]:
+    if HISTORY_PATH.exists():
+        try:
+            with HISTORY_PATH.open("r", encoding="utf-8") as f:
+                data = json.load(f)
+                return set(data)
+        except Exception as e:
+            _log(f"Error loading history: {e}")
+    return set()
+
+
+def save_history(history: set[str]) -> None:
+    try:
+        with HISTORY_PATH.open("w", encoding="utf-8") as f:
+            json.dump(sorted(list(history)), f, indent=2)
+    except Exception as e:
+        _log(f"Error saving history: {e}")
+
 
 DEFAULT_DELAY_MIN_S = 5
 DEFAULT_DELAY_MAX_S = 15
@@ -183,9 +205,12 @@ def main() -> None:
         _log("No remaining sendable rows. All emails appear to be completed; exiting.")
         return
 
+    history = load_history()
     sent_count = 0
     prior_send = False
-    seen_targets: set[str] = set()
+    
+    # Pre-populate seen_targets with both CSV "Sent" status AND global history.
+    seen_targets: set[str] = set(history)
     for existing in rows:
         e = (existing.get("email") or "").strip().lower()
         c = (existing.get("company_name") or "").strip().lower()
@@ -193,8 +218,13 @@ def main() -> None:
         if s == "Sent":
             if e and e != "n/a":
                 seen_targets.add(f"email:{e}")
+                history.add(f"email:{e}")
             if c:
                 seen_targets.add(f"company:{c}")
+                history.add(f"company:{c}")
+    
+    # Sync history back in case CSV had some new "Sent" statuses
+    save_history(history)
 
     def persist_rows() -> None:
         with CSV_PATH.open("w", newline="", encoding="utf-8") as wf:
@@ -268,6 +298,11 @@ def main() -> None:
             )
             row["status"] = "Sent"
             sent_count += 1
+            history.add(f"email:{to_addr.strip().lower()}")
+            history.add(f"company:{company.strip().lower()}")
+            seen_targets.add(f"email:{to_addr.strip().lower()}")
+            seen_targets.add(f"company:{company.strip().lower()}")
+            save_history(history)
             _log(
                 f"SENT category={category} company={company!r} to={to_addr!r} ({sent_count}/{max_per_run})"
             )
@@ -276,10 +311,6 @@ def main() -> None:
             _log(f"FAILED category={category} company={company!r} to={to_addr!r} error={e!r}")
 
         prior_send = True
-        if row["status"] == "Sent":
-            seen_targets.add(f"email:{to_addr.strip().lower()}")
-            seen_targets.add(f"company:{company.strip().lower()}")
-
         # Persist after every attempt (crash-safe).
         persist_rows()
 

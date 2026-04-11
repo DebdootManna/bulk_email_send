@@ -168,18 +168,29 @@ def main() -> None:
     ]
 
     # Preserve status from previous normalized CSV so re-normalization does not reset progress.
-    previous_status_by_key: dict[tuple[str, str, str, str], str] = {}
+    # We use multiple keys to be robust: (company_name, email) and (source_sheet, source_row)
+    status_by_email_company: dict[tuple[str, str], str] = {}
+    status_by_source: dict[tuple[str, str], str] = {}
+
     if combined_path.exists():
         with combined_path.open("r", newline="", encoding="utf-8") as pf:
             prev_reader = csv.DictReader(pf)
             for prow in prev_reader:
-                key = (
-                    _norm(prow.get("source_sheet", "")),
-                    _norm(prow.get("source_row", "")),
-                    _norm(prow.get("company_name", "")).lower(),
-                    _norm(prow.get("email", "")).lower(),
-                )
-                previous_status_by_key[key] = _norm(prow.get("status", ""))
+                s = _norm(prow.get("status", ""))
+                if s not in {"Sent", "Failed", "Invalid", "N/A"}:
+                    continue
+                
+                # Robust key 1: (company_name, email)
+                c_name = _norm(prow.get("company_name", "")).lower()
+                c_email = _norm(prow.get("email", "")).lower()
+                if c_name and c_email:
+                    status_by_email_company[(c_name, c_email)] = s
+                
+                # Robust key 2: (source_sheet, source_row)
+                s_sheet = _norm(prow.get("source_sheet", ""))
+                s_row = _norm(prow.get("source_row", ""))
+                if s_sheet and s_row:
+                    status_by_source[(s_sheet, s_row)] = s
 
     combined_rows: list[dict[str, str]] = []
 
@@ -224,8 +235,14 @@ def main() -> None:
                 if not status:
                     status = "N/A" if email == "N/A" else ""
 
-                key = (sheet, str(r), company.strip().lower(), email.strip().lower())
-                prev_status = previous_status_by_key.get(key, "")
+                # Try to restore status from previous run
+                # 1. Try (source_sheet, source_row) - exact match if no rows were added/deleted
+                prev_status = status_by_source.get((sheet, str(r)))
+                
+                # 2. Try (company_name, email) - match even if rows shifted
+                if not prev_status or prev_status not in {"Sent", "Failed", "Invalid", "N/A"}:
+                    prev_status = status_by_email_company.get((company.strip().lower(), email.strip().lower()))
+
                 # Keep durable terminal statuses from previous runs.
                 if prev_status in {"Sent", "Failed", "Invalid", "N/A"}:
                     status = prev_status

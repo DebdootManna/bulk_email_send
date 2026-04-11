@@ -1,22 +1,22 @@
 #,Company Name,Focus Area,Website,Contact Email,Status
-1,Xcode Life Sciences,Personal genomics & wellness,xcode.in,info@xcode.in,
-2,MapMyGenome,DNA testing & preventive health,mapmygenome.in,info@mapmygenome.in,
-3,Oncostem Diagnostics,Cancer recurrence prediction,oncostem.com,contact@oncostem.com,
-4,Sea6 Energy,"Marine biotechnology, biofuels",sea6energy.com,info@sea6energy.com,
-5,Pandorum Technologies,"Tissue engineering, organ regeneration",pandorumtechnologies.com,contact@pandorumtechnologies.com,
-6,Bugworks Research,Antimicrobial resistance solutions,bugworksresearch.com,info@bugworksresearch.com,
-7,Zumutor Biologics,Immuno-oncology,zumutor.com,info@zumutor.com,
-8,Vyome Therapeutics,Dermatology & infectious diseases,vyome.in,info@vyome.in,
-9,Farcast Biosciences,Cancer diagnostics,farcastbio.com,info@farcastbio.com,
-10,MedGenome,Genomics & diagnostics,medgenome.com,info@medgenome.com,
-11,Immuneel Therapeutics,CAR-T cell therapy,immuneel.com,info@immuneel.com,
-12,Biocon,Biopharmaceuticals,biocon.com,contact@biocon.com,
-13,Bharat Biotech,Vaccines,bharatbiotech.com,info@bharatbiotech.com,
-14,Serum Institute of India,Vaccines,seruminstitute.com,info@seruminstitute.com,
-15,Dr. Reddy’s Laboratories,Biopharma & generics,drreddys.com,info@drreddys.com,
-16,Zydus Lifesciences,Biopharma & vaccines,zyduslife.com,info@zyduslife.com,
-17,Panacea Biotec,Biopharma,panacea-biotec.com,info@panacea-biotec.com,
-18,Gennova Biopharmaceuticals,mRNA vaccines,gennova.com,info@gennova.com,
+1,Xcode Life Sciences,Personal genomics & wellness,xcode.in,info@xcode.in,Sent
+2,MapMyGenome,DNA testing & preventive health,mapmygenome.in,info@mapmygenome.in,Sent
+3,Oncostem Diagnostics,Cancer recurrence prediction,oncostem.com,contact@oncostem.com,Sent
+4,Sea6 Energy,"Marine biotechnology, biofuels",sea6energy.com,info@sea6energy.com,Bounced
+5,Pandorum Technologies,"Tissue engineering, organ regeneration",pandorumtechnologies.com,contact@pandorumtechnologies.com,Bounced
+6,Bugworks Research,Antimicrobial resistance solutions,bugworksresearch.com,info@bugworksresearch.com,Sent
+7,Zumutor Biologics,Immuno-oncology,zumutor.com,info@zumutor.com,Sent
+8,Vyome Therapeutics,Dermatology & infectious diseases,vyome.in,info@vyome.in,Sent
+9,Farcast Biosciences,Cancer diagnostics,farcastbio.com,info@farcastbio.com,Sent
+10,MedGenome,Genomics & diagnostics,medgenome.com,info@medgenome.com,Sent
+11,Immuneel Therapeutics,CAR-T cell therapy,immuneel.com,info@immuneel.com,Sent
+12,Biocon,Biopharmaceuticals,biocon.com,contact@biocon.com,Sent
+13,Bharat Biotech,Vaccines,bharatbiotech.com,info@bharatbiotech.com,Sent
+14,Serum Institute of India,Vaccines,seruminstitute.com,info@seruminstitute.com,Bounced
+15,Dr. Reddy’s Laboratories,Biopharma & generics,drreddys.com,info@drreddys.com,Bounced
+16,Zydus Lifesciences,Biopharma & vaccines,zyduslife.com,info@zyduslife.com,Bounced
+17,Panacea Biotec,Biopharma,panacea-biotec.com,info@panacea-biotec.com,Bounced
+18,Gennova Biopharmaceuticals,mRNA vaccines,gennova.com,info@gennova.com,Bounced
 19,Eyestem Research,Cell therapy for eye diseases,eyestem.com,info@eyestem.com,
 20,Strand Life Sciences,Genomics & diagnostics,strandls.com,info@strandls.com,
 21,Richcore Lifesciences,"Recombinant proteins, enzymes",richcoreindia.com,info@richcoreindia.com,
@@ -34,7 +34,7 @@
 33,Hester Biosciences,Animal vaccines,hester.in,info@hester.in,
 34,Molbio Diagnostics,Point-of-care diagnostics,molbiodiagnostics.com,info@molbiodiagnostics.com,
 35,Premas Biotech,"Recombinant proteins, vaccines",premaslifesciences.com,info@premaslifesciences.com,
-36,Axio Biosolutions,Advanced wound care,axiobio.com,info@axiobio.com,
+36,Axio Biosolutions,Advanced wound care,axiobio.com,info@axiobio.com,Sent
 37,HealthCube,Portable diagnostics,healthcube.com,info@healthcube.com,
 38,Epigeneres Biotech,Cancer diagnostics,epigeneres.com,info@epigeneres.com,
 39,Mitra Biotech,Personalized cancer therapy,mitrabiotech.com,info@mitrabiotech.com,
@@ -67,28 +67,28 @@
 66,ReaMetrix,Diagnostics,reametrix.com,info@reametrix.com,
 67,Stempeutics Research,Stem cell therapy,stempeutics.com,info@stempeutics.com,
 68,Cellworks Group,Personalized cancer therapy,cellworks.com,info@cellworks.com,
-69,Bugworks Pharma,Antimicrobial resistance,bugworksresearch.com,info@bugworksresearch.com,
-70,Immuneel Therapeutics,CAR-T cell therapy,immuneel.com,info@immuneel.com,
+69,Bugworks Pharma,Antimicrobial resistance,bugworksresearch.com,info@bugworksresearch.com,Sent
+70,Immuneel Therapeutics,CAR-T cell therapy,immuneel.com,info@immuneel.com,Sent
 71,Eyestem Research,Eye cell therapy,eyestem.com,info@eyestem.com,
 72,Strand Life Sciences,Genomics,strandls.com,info@strandls.com,
 73,Concord Biotech,Immunosuppressants,concordbiotech.com,info@concordbiotech.com,
 74,Anthem Biosciences,Biopharma services,anthembio.com,info@anthembio.com,
 75,Syngene International,Contract research,syngeneintl.com,info@syngeneintl.com,
 76,Sai Life Sciences,Drug discovery,sailife.com,info@sailife.com,
-77,Panacea Biotec,Biopharma,panacea-biotec.com,info@panacea-biotec.com,
-78,Zydus Lifesciences,Biopharma,zyduslife.com,info@zyduslife.com,
-79,Bharat Biotech,Vaccines,bharatbiotech.com,info@bharatbiotech.com,
-80,Biocon,Biopharma,biocon.com,contact@biocon.com,
-81,Serum Institute of India,Vaccines,seruminstitute.com,info@seruminstitute.com,
-82,Dr. Reddy’s Laboratories,Biopharma,drreddys.com,info@drreddys.com,
-83,Gennova Biopharmaceuticals,mRNA vaccines,gennova.com,info@gennova.com,
+77,Panacea Biotec,Biopharma,panacea-biotec.com,info@panacea-biotec.com,Bounced
+78,Zydus Lifesciences,Biopharma,zyduslife.com,info@zyduslife.com,Bounced
+79,Bharat Biotech,Vaccines,bharatbiotech.com,info@bharatbiotech.com,Sent
+80,Biocon,Biopharma,biocon.com,contact@biocon.com,Sent
+81,Serum Institute of India,Vaccines,seruminstitute.com,info@seruminstitute.com,Bounced
+82,Dr. Reddy’s Laboratories,Biopharma,drreddys.com,info@drreddys.com,Bounced
+83,Gennova Biopharmaceuticals,mRNA vaccines,gennova.com,info@gennova.com,Bounced
 84,Shantha Biotechnics,Vaccines,shanthabiotech.com,info@shanthabiotech.com,
 85,Avesthagen,Nutrigenomics,avesthagen.com,info@avesthagen.com,
 86,Richcore Lifesciences,Recombinant proteins,richcoreindia.com,info@richcoreindia.com,
 87,Aurigene Discovery Technologies,Oncology,aurigene.com,info@aurigene.com,
 88,Premas Biotech,Recombinant proteins,premaslifesciences.com,info@premaslifesciences.com,
 89,Molbio Diagnostics,Point-of-care diagnostics,molbiodiagnostics.com,info@molbiodiagnostics.com,
-90,Axio Biosolutions,Wound care,axiobio.com,info@axiobio.com,
+90,Axio Biosolutions,Wound care,axiobio.com,info@axiobio.com,Sent
 91,HealthCube,Portable diagnostics,healthcube.com,info@healthcube.com,
 92,Epigeneres Biotech,Cancer diagnostics,epigeneres.com,info@epigeneres.com,
 93,Mitra Biotech,Cancer therapy,mitrabiotech.com,info@mitrabiotech.com,
